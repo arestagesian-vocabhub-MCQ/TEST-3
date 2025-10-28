@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ILR - Listening Test - ARESTA</title>
+<style>
+  :root{
+    --bg:#f6f3ef; --card:#fff; --muted:#666; --accent:#ff7a00; --play-brown:#6b3f1f;
+    --save-green:#2e8b57;
+    --center-width:840px;
+  }
+  html,body {height:100%; margin:0; font-family: "Helvetica Neue", Arial, sans-serif; background: linear-gradient(180deg,#f9f6f1,#f0ebe6); color:#111}
+  .container{max-width:var(--center-width); margin:40px auto; background:var(--card); border-radius:12px; box-shadow:0 8px 30px rgba(15,15,15,0.08); padding:28px; position:relative;}
+  header{display:flex;align-items:center;flex-direction:column; text-align:center}
+  .logo{width:88px;height:88px;border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;color:#333;border:2px solid rgba(0,0,0,0.04); margin-bottom:14px}
+  h1{margin:0;font-size:20px}
+  .progress {margin-top:6px; font-weight:600}
+  .title-small {margin-top:6px;color:var(--muted)}
+  .instruction {margin:18px 0; padding:12px 14px; background:#fff7ea;border-left:4px solid var(--play-brown); border-radius:8px; color:#333}
+  .timer-box{width:100%; display:flex; align-items:center; justify-content:center; padding:18px; border-radius:10px; background:#fff; font-size:28px; font-weight:700; color:#333; margin-bottom:12px; min-height:64px}
+  .controls {display:flex; gap:12px; align-items:center; justify-content:center; margin-bottom:12px}
+  .btn {padding:12px 18px; border-radius:8px; border:none; cursor:pointer; font-weight:700}
+  .btn-gray{background:#8a8f98;color:#fff}
+  .btn-play{background:var(--play-brown); color:#fff; font-family:"Times New Roman", Times, serif; font-size:18px}
+  .btn-next{background:var(--accent); color:#fff; display:block; margin:18px auto; padding:12px 26px; border-radius:10px}
+  .status {text-align:center; color:var(--muted); margin-bottom:8px}
+  .qa {margin-top:18px; border-top:1px solid #eee; padding-top:18px}
+  .question {margin-bottom:14px}
+  .options {display:flex; flex-direction:column; gap:8px}
+  .saved-indicator{position:fixed; right:18px; top:18px; background:var(--save-green); color:#fff; padding:8px 12px; border-radius:8px; display:none; box-shadow:0 6px 18px rgba(0,0,0,0.12)}
+  .audio-area{display:flex; flex-direction:column; gap:8px; align-items:center}
+  .readalong {width:100%; padding:10px; border-radius:8px; background:#fbfbfb; border:1px solid #eee; min-height:70px}
+  .readalong span{padding:2px}
+  .readalong .highlight {background: #fff3b0}
+  .results {padding:10px; background:#fff; border-radius:8px}
+  .result-item {margin-bottom:12px; padding:10px; border-radius:6px; border:1px solid #f1f1f1}
+  .correct {background:#e6fff1; border-left:4px solid #34a853}
+  .wrong {background:#fff1f1; border-left:4px solid #d93025}
+  .transcription {white-space:pre-wrap; margin-top:8px; padding:8px; background:#fafafa; border-radius:8px; border:1px solid #eee}
+  .highlight-answer {background:#ffe6a8}
+  /* modal */
+  .modal {position:fixed; left:0; top:0; right:0; bottom:0; display:none; background:rgba(0,0,0,0.45); align-items:center; justify-content:center}
+  .modal .panel {background:#fff; padding:18px; border-radius:10px; width:400px; max-width:90%}
+  footer {text-align:center; margin-top:18px; color:#666}
+  @media (max-width:900px){ .container{margin:20px} }
+</style>
+</head>
+<body>
+  <div class="saved-indicator" id="saved-indicator">Answer saved</div>
+
+  <div class="container" id="app">
+    <header>
+      <div class="logo">ARESTA</div>
+      <h1>ILR - Listening Test - ARESTA</h1>
+      <div class="progress" id="progressText">1 of 10</div>
+      <div class="title-small" id="challengeTitle">Listening Question Set 1-30</div>
+    </header>
+
+    <div class="instruction" id="shortInstr">
+      Before listening, study the questions for the allocated time.
+    </div>
+
+    <div id="timerWrap">
+      <div class="timer-box" id="timerBox">60</div>
+      <div class="controls">
+        <button class="btn btn-gray" id="continueBtn">Continue to Audio</button>
+        <button class="btn btn-play" id="playBtn" style="display:none">Play Audio</button>
+      </div>
+      <div class="status" id="statusText">Click continue or wait for the timer to become Play</div>
+    </div>
+
+    <div class="audio-area" id="audioArea" style="display:none;">
+      <!-- audio element injected by JS -->
+      <div class="readalong" id="readalongHolder"></div>
+    </div>
+
+    <div class="qa" id="qaArea">
+      <!-- Questions injected by JS -->
+    </div>
+
+    <button class="btn btn-next" id="nextBtn">Next Challenge</button>
+
+    <div style="height:14px"></div>
+
+    <div id="resultsScreen" style="display:none;">
+      <div class="results" id="resultsContent"></div>
+      <div style="margin-top:12px; text-align:center;">
+        <button class="btn" id="emailBtn" style="background:#2563eb;color:#fff">Email Results to Teacher</button>
+        <button class="btn" id="retakeBtn" style="background:#6c6f76;color:#fff">Take Test Again</button>
+      </div>
+    </div>
+
+    <footer>
+      <small>Designed for easy reuse — replace the DATA object in the script with your materials.</small>
+    </footer>
+  </div>
+
+  <!-- Modal: Email form -->
+  <div class="modal" id="emailModal">
+    <div class="panel">
+      <h3>Send Results</h3>
+      <form id="emailForm">
+        <div style="margin-bottom:8px">
+          <label>Student name<br><input type="text" name="student_name" required style="width:100%;padding:8px;border-radius:6px"></label>
+        </div>
+        <div style="margin-bottom:8px">
+          <label>Your email<br><input type="email" name="student_email" required style="width:100%;padding:8px;border-radius:6px"></label>
+        </div>
+        <div style="margin-bottom:8px">
+          <label>Teacher email<br><input type="email" name="teacher_email" value="herair.arestagesian@dliflc.edu" required style="width:100%;padding:8px;border-radius:6px"></label>
+        </div>
+        <div style="text-align:right">
+          <button type="button" id="closeEmail" class="btn" style="background:#aaa;color:#fff;margin-right:8px">Cancel</button>
+          <button type="submit" class="btn" style="background:#2563eb;color:#fff">Send</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+<script>
+/* -----------------------------
+  REPLACEABLE DATA BLOCK
+---------------------------------*/
+const DATA = {
+  listeningSetName: "ILR- Listening Test - ARESTA",
+  totalChallenges: 1,
+  challenges: [
+    {
+      id: 1,
+      title: "Listening Question Set 1-30",
+      audio_url: "assets/audio1.mp3",
+      transcription: `سرمای کم سابقه زمستانی و بارش سنگین برف بخش هایی از آمریکای جنوبی را فلج کرده است. در شیلی، بارش نزدیک به 2 متر برف موجب قطع ارتباط با مناطق جنوبی به این کشور شده است.
+در بخش های کوهستانی و کوهپایی آن یعنی مرز آرژانتین و شیلی بارش شدید برف موجب شده تا منازل بطور کامل زیر برف مدفون شوند. راه های ارتباطی در این مناطق بکلی مسدود است اما تلاش برای گشودن جاده ها آغاز شده و همچنان ادامه دارد.
+مشکل اصلی جاده هاست. ارتباط ما به همه جا قطع شده. امدادگران به منطقه اعزام شده و برای تأمین نیازهای اولیه مردم در تلاش هستند. آلان آذوقه کمیاب شده و حتی احشام و مردم با گرسنگی روبرو هستند. 
+در دیگر کشورهای منطقه برودت هوا ادامه  دارد. در برزیل، اورگوئه، بلیوی و آرژانتین مردم   از سرما در عذاب هستند. در شهر بوینس آیرس، سرما و وزش بادهای قطبی همچنان ادامه دارد، اما این جا از برف خبری نیست.
+زمستان آمریکای جنوبی تازه آغاز شده و پیش بینی می شود اوضاع بازهم وخیم تر شود.`,
+      cues: [],
+      answer_locations: {},
+      questions: [
+        { name: "q1_1", question: "Where has been hit the hardest by the weather?", options: ["South of the US","Buenos Aires","Argentina","Chile"], correct_answer: "Chile" },
+        { name: "q1_2", question: "What is expected for the future?", options: ["Worse weather","Severe rainfall","Flood and gusty winds","Warmer weather"], correct_answer: "Worse weather" },
+        { name: "q1_3", question: "What is the biggest problem for now?", options: ["Cut-off electric cables","Snow-covered roads","Collapsing roofs","Closed borders"], correct_answer: "Snow-covered roads" }
+      ]
+    }
+  ]
+};
+/* End replaceable DATA block */
+</script>
+
+<script>
+/* --------- Application logic ---------- */
+(function(){
+// Original JS logic here (unchanged)
+const total = DATA.totalChallenges || DATA.challenges.length;
+let index = 0;
+let userAnswers = {};
+let audioPlayed = {};
+let countdownTimer = null;
+let previewSecondsLeft = 0;
+let audioEl = null;
+let readalongSpans = [];
+
+const progressText = document.getElementById('progressText');
+const challengeTitle = document.getElementById('challengeTitle');
+const timerBox = document.getElementById('timerBox');
+const continueBtn = document.getElementById('continueBtn');
+const playBtn = document.getElementById('playBtn');
+const statusText = document.getElementById('statusText');
+const audioArea = document.getElementById('audioArea');
+const readalongHolder = document.getElementById('readalongHolder');
+const qaArea = document.getElementById('qaArea');
+const nextBtn = document.getElementById('nextBtn');
+const savedIndicator = document.getElementById('saved-indicator');
+const resultsScreen = document.getElementById('resultsScreen');
+const resultsContent = document.getElementById('resultsContent');
+
+const emailModal = document.getElementById('emailModal');
+const emailForm = document.getElementById('emailForm');
+const emailBtn = document.getElementById('emailBtn');
+const retakeBtn = document.getElementById('retakeBtn');
+const closeEmail = document.getElementById('closeEmail');
+
+const LS_KEY = 'listening_progress_' + (DATA.listeningSetName || 'default');
+
+function init(){
+  const saved = loadProgress();
+  if(saved){ index = saved.index || 0; userAnswers = saved.userAnswers || {}; audioPlayed = saved.audioPlayed || {}; }
+  bindUI();
+  showChallenge(index);
+}
+
+function bindUI(){
+  continueBtn.addEventListener('click', onContinueToAudio);
+  playBtn.addEventListener('click', onPlayClicked);
+  nextBtn.addEventListener('click', onNextClicked);
+  emailBtn.addEventListener('click', () => { emailModal.style.display='flex'; });
+  retakeBtn.addEventListener('click', resetAndRestart);
+  closeEmail.addEventListener('click', ()=> emailModal.style.display='none');
+  emailForm.addEventListener('submit', onSendEmail);
+  emailModal.addEventListener('click', function(e){ if (e.target === emailModal) emailModal.style.display='none'; });
+}
+
+function showChallenge(i){
+  if (i >= DATA.challenges.length) { showResults(); return; }
+  clearPreviewTimer();
+  stopAudio();
+  const ch = DATA.challenges[i];
+  progressText.textContent = `${i+1} of ${total}`;
+  challengeTitle.textContent = ch.title || `Listening Question Set ${i+1}`;
+  const secs = (ch.questions && ch.questions.length) ? 60 * ch.questions.length : 60;
+  previewSecondsLeft = secs;
+  timerBox.style.display = 'flex';
+  timerBox.textContent = previewSecondsLeft;
+  playBtn.style.display = 'none';
+  continueBtn.style.display = 'inline-block';
+  statusText.textContent = 'Study the questions. Timer is counting down.';
+  audioArea.style.display = 'none';
+  qaArea.innerHTML = '';
+  buildQuestions(ch.questions);
+  buildAudio(ch);
+  if(audioPlayed[ch.id]){ timerBox.textContent='Audio Played'; timerBox.style.fontSize='18px'; playBtn.style.display='none'; continueBtn.style.display='none'; statusText.textContent='Audio already played. Check your answers below.'; }
+  else{ timerBox.style.fontSize=''; startPreviewTimer(); }
+  if(i===DATA.challenges.length-1){ nextBtn.textContent='Finish and See Results'; }
+  else{ nextBtn.textContent='Next Challenge'; }
+  saveProgress();
+}
+
+function buildQuestions(questions){
+  if(!Array.isArray(questions) || questions.length===0){ qaArea.innerHTML='<p>No questions for this listening.</p>'; return; }
+  const frag=document.createDocumentFragment();
+  questions.forEach((q,qi)=>{
+    const wrap=document.createElement('div'); wrap.className='question';
+    const qTitle=document.createElement('div'); qTitle.style.fontWeight='700'; qTitle.style.marginBottom='8px'; qTitle.textContent=(qi+1)+'. '+q.question;
+    wrap.appendChild(qTitle);
+    const opts=document.createElement('div'); opts.className='options';
+    q.options.forEach((opt)=>{
+      const label=document.createElement('label'); label.style.display='flex'; label.style.alignItems='center'; label.style.gap='10px';
+      const radio=document.createElement('input'); radio.type='radio'; radio.name=q.name; radio.value=opt;
+      if(userAnswers[q.name]===opt) radio.checked=true;
+      radio.addEventListener('change', onAnswerSelected);
+      label.appendChild(radio);
+      const optText=document.createElement('span'); optText.textContent=opt; label.appendChild(optText);
+      opts.appendChild(label);
+    });
+    wrap.appendChild(opts); frag.appendChild(wrap);
+  });
+  qaArea.appendChild(frag);
+}
+
+function buildAudio(ch){
+  if(audioEl){ audioEl.pause(); audioEl.src=''; audioEl.remove(); audioEl=null; }
+  audioEl=document.createElement('audio'); audioEl.setAttribute('preload','metadata'); audioEl.src=ch.audio_url||''; audioEl.id='audio-'+ch.id; audioEl.controls=false;
+  audioEl.addEventListener('timeupdate', onAudioTimeUpdate);
+  audioEl.addEventListener('ended', onAudioEnded);
+  document.body.appendChild(audioEl);
+  readalongHolder.innerHTML=''; readalongSpans=[];
+  if(Array.isArray(ch.cues) && ch.cues.length){ ch.cues.forEach(c=>{ const s=document.createElement('span'); s.dataset.start=c.start; s.dataset.end=c.end; s.textContent=c.text+' '; readalongHolder.appendChild(s); readalongSpans.push(s); }); }
+  else{ const s=document.createElement('span'); s.dataset.start=0; s.dataset.end=99999; s.textContent=ch.transcription||''; readalongHolder.appendChild(s); readalongSpans.push(s); }
+  audioArea.style.display='none';
+}
+
+function startPreviewTimer(){ clearPreviewTimer(); timerBox.textContent=previewSecondsLeft; countdownTimer=setInterval(()=>{ previewSecondsLeft--; if(previewSecondsLeft<0){ clearPreviewTimer(); timerBox.textContent=''; playBtn.style.display='inline-block'; continueBtn.style.display='none'; timerBox.textContent='Ready to Play'; statusText.textContent='Click Play Audio to start listening.'; }else{ timerBox.textContent=previewSecondsLeft; } },1000); }
+
+function clearPreviewTimer(){ if(countdownTimer){ clearInterval(countdownTimer); countdownTimer=null; } }
+
+function onContinueToAudio(){ clearPreviewTimer(); timerBox.textContent='Ready to Play'; playBtn.style.display='inline-block'; continueBtn.style.display='none'; statusText.textContent='Click Play Audio to start listening.'; }
+
+function onPlayClicked(){ if(!audioEl) return; audioArea.style.display='flex'; audioEl.play().catch(e=>console.warn('play blocked', e)); playBtn.style.display='none'; statusText.textContent='Audio playing...'; const ch=DATA.challenges[index]; audioPlayed[ch.id]=true; saveProgress(); }
+
+function onAudioTimeUpdate(){ const t=audioEl.currentTime; readalongSpans.forEach(s=>{ const start=parseFloat(s.dataset.start||0); const end=parseFloat(s.dataset.end||99999); if(t>=start && t<end) s.classList.add('highlight'); else s.classList.remove('highlight'); }); }
+
+function onAudioEnded(){ statusText.textContent='Audio finished. Answer the questions below.'; }
+
+function onAnswerSelected(e){ const name=e.target.name; const val=e.target.value; userAnswers[name]=val; savedIndicator.style.display='block'; setTimeout(()=>savedIndicator.style.display='none',1400); saveProgress(); }
+
+function onNextClicked(){ if(index<DATA.challenges.length-1){ index++; showChallenge(index); }else{ showResults(); } }
+
+function showResults(){
+  clearPreviewTimer(); stopAudio();
+  let totalQ=0, correct=0;
+  const perChallengeHtml=DATA.challenges.map((ch,chIndex)=>{ let html=`<div class="result-item"><strong>${escapeHtml(ch.title || 'Challenge '+(chIndex+1))}</strong>`; if(ch.questions && Array.isArray(ch.questions)){ ch.questions.forEach((q,qi)=>{ totalQ++; const user=userAnswers[q.name]||null; const isCorrect=user!==null && user===q.correct_answer; if(isCorrect) correct++; html+=`<div style="margin-top:8px"><div style="font-weight:700">${(qi+1)}. ${escapeHtml(q.question)}</div>`; q.options.forEach(opt=>{ let marker=''; let cls=''; if(opt===user && opt===q.correct_answer){ marker=' — Your Answer (Correct)'; cls='correct'; } else if(opt===user && opt!==q.correct_answer){ marker=' — Your Answer (Wrong)'; cls='wrong'; } else if(opt===q.correct_answer){ marker=' — Correct Answer'; cls='correct'; } html+=`<div style="margin-left:8px">${escapeHtml(opt)}${marker}</div>`; }); if(!user) html+=`<div style="font-style:italic;color:#666">(No answer selected)</div>`; html+=`</div>`; }); }
+  html+=`<div class="transcription"><strong>Transcription</strong><div style="margin-top:6px">${highlightTranscription(ch)}</div></div>`; html+=`</div>`; return html; }).join('');
+  const percentage = totalQ ? Math.round((correct/totalQ)*100) : 0;
+  resultsContent.innerHTML=`<div style="text-align:center; margin-bottom:12px"><h2>Test Score</h2><p style="font-size:18px;font-weight:700">${correct}/${totalQ} (${percentage}%)</p></div>${perChallengeHtml}`;
+  resultsScreen.style.display='block';
+  document.getElementById('timerWrap').style.display='none';
+  document.getElementById('qaArea').style.display='none';
+  document.getElementById('audioArea').style.display='none';
+  nextBtn.style.display='none';
+  saveProgress(true);
+  resultsContent.scrollIntoView({behavior:'smooth'});
+}
+
+function highlightTranscription(ch){ let text=escapeHtml(ch.transcription||''); return text; }
+
+function stopAudio(){ if(audioEl){ try{ audioEl.pause(); audioEl.currentTime=0; }catch(e){} } }
+
+function saveProgress(clearOnComplete=false){ const payload={index,userAnswers,audioPlayed,timestamp:Date.now(),listeningSet:DATA.listeningSetName}; try{ localStorage.setItem(LS_KEY,JSON.stringify(payload)); }catch(e){console.warn('ls save fail',e);} }
+
+function loadProgress(){ try{ const raw=localStorage.getItem(LS_KEY); if(!raw) return null; return JSON.parse(raw); }catch(e){ console.warn('ls load fail',e); return null; } }
+
+function clearProgress(){ localStorage.removeItem(LS_KEY); }
+
+function resetAndRestart(){ clearProgress(); userAnswers={}; audioPlayed={}; index=0; document.getElementById('timerWrap').style.display='block'; document.getElementById('qaArea').style.display='block'; document.getElementById('audioArea').style.display='none'; resultsScreen.style.display='none'; nextBtn.style.display='block'; showChallenge(index); }
+
+function onSendEmail(e){ e.preventDefault(); const fd=new FormData(emailForm); const now=new Date(); const results={listeningSet:DATA.listeningSetName,date:now.toLocaleDateString(),time:now.toLocaleTimeString(),student_name:fd.get('student_name'),student_email:fd.get('student_email'),teacher_email:fd.get('teacher_email'),user_answers:userAnswers,challenges:DATA.challenges}; fetch('send_results.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ results })}).then(r=>r.json()).then(resp=>{ if(resp && resp.success){ alert('Results sent successfully.'); emailModal.style.display='none'; }else{ alert('Error sending results. See console.'); console.error(resp); } }).catch(err=>{ alert('Network error sending results. See console.'); console.error(err); }); }
+
+function escapeHtml(s){ if(!s) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+init();
+
+})();
+</script>
+</body>
+</html>
